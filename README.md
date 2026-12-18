@@ -1,6 +1,36 @@
 # rattle-assure
 
-**What does your Rattle program actually prove?**
+### Your AI agent says the Rattle proof passes. Check it didn't just delete the `ensures`.
+
+Anthropic dropped [Rattle](https://github.com/anthropics/rattle), a language built for AI to write *and prove*. Everyone's telling their agent to write it. Nobody's checking how the agent got the proof through.
+
+An agent that's stuck has easy outs: delete a promise, add a precondition, slap `proved = False` on the hard bit, sneak in an axiom. The build goes green, and the "verified" code proves nothing. Rattle's own agent skill says *never do this*. **Nothing enforces it. This does.**
+
+⭐ **Star this now.** You'll want it the first time your agent "finishes" a proof suspiciously fast.
+
+## Paste this into your agent
+
+Claude Code, Cursor, Codex, anything with a terminal. Copy the whole block:
+
+```text
+Set me up to write Rattle, Anthropic's verified programming language (github.com/anthropics/rattle), with proof-cheating checks.
+
+1. Check this machine first. Rattle needs x86-64 Linux with AVX2, 32 GB RAM for the first build and ~10 GB disk. If it doesn't qualify (e.g. an Apple Silicon Mac), stop and tell me my options, such as an x86-64 cloud Linux VM.
+2. If rattle/build/rattle doesn't already exist: clone https://github.com/anthropics/rattle, install rustup, gcc and Bazelisk (as `bazel`), then from the rattle/ folder run:
+   (cd ../antt && rustup target add x86_64-unknown-linux-musl) && ./bootstrap.sh
+   It takes 4-6 hours and can print nothing for an hour. Run it in the background and don't kill it.
+3. Copy the repo's skills/rattle and skills/antt into your skills folder and read them before writing any Rattle.
+4. Install the cheat checker: pipx install git+https://github.com/EuanSmith2/rattle-assure
+   and copy its skills/rattle-assure into your skills folder too.
+5. Before editing any proof, note the current commit. After every round of edits run:
+   rattle-assure . --base <that commit>
+   It must report nothing. Never get a proof through by removing an ensures, adding a requires, or adding proved = False, unproved or axioms. If you can't prove something, tell me which goal is open.
+6. Prove the setup works: echo hello | bazel run //tests/programs/cat
+```
+
+No Linux box? Step 4 works anywhere. `rattle-assure` is plain Python with no dependencies, so it can audit Rattle code on macOS and Windows without building Rattle.
+
+## What it does
 
 `rattle-assure` is a trust-surface auditor and contract linter for [Rattle](https://github.com/anthropics/rattle), Anthropic's Rust-like, dependently typed language whose proofs reach the x86 bytes. It reads a project's Bazel files and `.rt` sources and reports what a "verified" build assumes:
 
@@ -151,6 +181,10 @@ Full report: [reports/anthropics-rattle.md](reports/anthropics-rattle.md).
 ## Contributing
 
 Issues and PRs are welcome, especially new footguns from Rattle's threat model, false positives with a minimal example, and real-world projects to test against. Run the tests with `python3 -m unittest discover tests`.
+
+## ⭐
+
+If this caught your agent cutting a corner, or you just want it around when it does, star the repo. It's how other people writing Rattle find it.
 
 ## License
 
