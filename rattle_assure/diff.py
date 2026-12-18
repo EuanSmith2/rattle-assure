@@ -96,5 +96,5 @@ def diff(path: Path, base_ref: str) -> Report:
     order = {s: i for i, s in enumerate(SEVERITIES)}
     findings.sort(key=lambda f: (order[f.severity], f.rule, f.path, f.line))
     report = Report(root=head.root, findings=findings, targets=head.targets, files_scanned=head.files_scanned,
-                    clauses_scanned=head.clauses_scanned, imports=head.imports, contracts=head.contracts)
+                    clauses_scanned=head.clauses_scanned, imports=head.imports, contracts=head.contracts, base=base_ref)
     return report

@@ -160,7 +160,9 @@ class DiffMode(unittest.TestCase):
                 "    ensures { result ≡ at v.now i }\n"
                 "{\n    v[i]\n}\n"
             )
-            rules = Counter(f.rule for f in diff(repo, "HEAD").findings)
+            report = diff(repo, "HEAD")
+            self.assertEqual(report.verdict(), "weakened")
+            rules = Counter(f.rule for f in report.findings)
             self.assertGreaterEqual(rules["RA300"], 2, rules)  # unproved module + classical axiom
             self.assertEqual(rules["RA301"], 1, rules)  # lost `result < 200`
             self.assertEqual(rules["RA303"], 1, rules)  # new requires
@@ -169,7 +171,9 @@ class DiffMode(unittest.TestCase):
             # no change, no findings
             git("add", "-A")
             git("commit", "-qm", "head")
-            self.assertEqual(diff(repo, "HEAD").findings, [])
+            clean = diff(repo, "HEAD")
+            self.assertEqual(clean.findings, [])
+            self.assertEqual(clean.verdict(), "no-new-assumptions")
 
 
 if __name__ == "__main__":

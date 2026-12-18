@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rattle-assure"
-version = "0.1.0"
+version = "0.2.0"
 description = "Audit what a Rattle program actually proves: unproved code, axioms, foreign contracts, misleading clauses, and proof shortcuts by AI agents."
 readme = "README.md"
 license = "Apache-2.0"

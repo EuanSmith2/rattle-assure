@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "rattle-assure": {
+      "command": "python3",
+      "args": ["-m", "rattle_assure.mcp"],
+      "env": { "PYTHONPATH": "${CLAUDE_PLUGIN_ROOT}" }
+    }
+  }
+}

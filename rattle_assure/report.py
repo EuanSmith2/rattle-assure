@@ -16,6 +16,9 @@ VERDICT_TEXT = {
     "partially-proved": "Some targets check proofs and some don't. Guarantees cover only the proved ones.",
     "unproved": "Every Rattle target sets proved = False. No proof is checked.",
     "no-proof-evidence": "No Rattle Bazel target was found, so nothing here shows that a proof is checked.",
+    "weakened": "This change gave something up: a promise, a mark, or a new assumption. Revert it or get it approved.",
+    "changed": "This change edited contracts. Check each one still says at least as much.",
+    "no-new-assumptions": "This change added no assumptions and weakened no contracts.",
 }
 
 

@@ -1,0 +1,15 @@
+{
+  "name": "rattle-assure",
+  "description": "rattle-assure: set up Anthropic's Rattle language and catch AI agents faking Rattle proofs.",
+  "owner": {
+    "name": "Euan Smith",
+    "url": "https://github.com/EuanSmith2"
+  },
+  "plugins": [
+    {
+      "name": "rattle-assure",
+      "source": "./",
+      "description": "Set up Anthropic's Rattle and catch AI agents faking Rattle proofs."
+    }
+  ]
+}

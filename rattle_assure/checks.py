@@ -122,6 +122,7 @@ class Report:
     imports: int = 0
     # "path::fn#n" -> {"line", "requires", "ensures", "spec", "marks"}; used by diff mode
     contracts: dict[str, dict] = field(default_factory=dict)
+    base: str | None = None  # set in diff mode
 
     def counts(self) -> dict[str, int]:
         out = {s: 0 for s in SEVERITIES}
@@ -134,6 +135,10 @@ class Report:
         return [t for t in self.targets if t.is_rattle]
 
     def verdict(self) -> str:
+        if self.base is not None:
+            if any(f.severity == "high" for f in self.findings):
+                return "weakened"
+            return "changed" if self.findings else "no-new-assumptions"
         rt = self.rattle_targets
         if not rt:
             return "no-proof-evidence"

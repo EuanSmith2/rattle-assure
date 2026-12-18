@@ -2,6 +2,8 @@
 
 > Trust-surface auditor and contract linter for Rattle, Anthropic's verified, Rust-like programming language (github.com/anthropics/rattle). It reports what a Rattle project's proofs rest on (proved = False targets, unproved modules, axioms, foreign C/Rust contracts taken as axioms) and flags contract clauses that the compiler accepts but that say less than they read. Its diff mode (--base REF) catches proof shortcuts an AI agent might take: a removed ensures, an added requires, a dropped #[total], a new axiom. Static analysis, Python 3.10+, no dependencies. Unofficial.
 
+Install in Claude Code: `/plugin install rattle-assure --marketplace EuanSmith2/rattle-assure`, then say "set me up with Rattle" (skill rattle-setup builds Rattle; skill rattle-assure runs the audit loop; MCP tools included).
+
 Use it after writing or editing Rattle code and before calling a Rattle program verified. Fix findings at their cause; never silence them by adding axioms, `unproved` or `proved = False`.
 
 Commands: `rattle-assure PATH` (audit), `--base REF` (diff), `-f json|markdown|sarif`, `--skip-tests`, `--no-info`, `--fail-on high`, `--rules`, `--explain RA200`. MCP: `rattle-assure-mcp` with tools rattle_audit, rattle_diff, rattle_explain_rule, rattle_list_rules.

@@ -1,0 +1,21 @@
+{
+  "name": "rattle-assure",
+  "description": "Set up Anthropic's Rattle language and catch AI agents faking Rattle proofs: flags weakened contracts, new axioms, unproved code and misleading clauses. Includes an MCP server.",
+  "version": "0.2.0",
+  "author": {
+    "name": "Euan Smith",
+    "url": "https://github.com/EuanSmith2"
+  },
+  "homepage": "https://github.com/EuanSmith2/rattle-assure",
+  "repository": "https://github.com/EuanSmith2/rattle-assure",
+  "license": "Apache-2.0",
+  "keywords": [
+    "rattle",
+    "anthropic",
+    "formal-verification",
+    "antt",
+    "proofs",
+    "security"
+  ],
+  "icon": ".claude-plugin/icon.png"
+}
