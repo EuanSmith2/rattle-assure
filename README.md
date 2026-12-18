@@ -12,6 +12,8 @@
 It also has a **diff mode** (`--base REF`) that catches the shortcuts an AI agent might take to get a proof through: a removed `ensures`, an added `requires`, a dropped `#[total]`, a new axiom or `unproved` module.
 
 > Unofficial. Not affiliated with or endorsed by Anthropic. Rattle is a research preview, and so is this.
+>
+> New to Rattle? Start with **[Learn Rattle](https://euansmith2.github.io/learn-rattle/)**, a plain-English guide: what it is, Rattle vs Rust, how to install it, hello world.
 
 The output below is from the repo's own test fixture, which breaks every rule on purpose:
 
