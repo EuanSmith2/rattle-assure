@@ -1,12 +1,10 @@
 # rattle-assure
 
-### Your AI agent says the Rattle proof passes. Check it didn't just delete the `ensures`.
+### Your agent's faking the Rattle proofs. This catches it.
 
-Anthropic dropped [Rattle](https://github.com/anthropics/rattle), a language built for AI to write *and prove*. Everyone's telling their agent to write it. Nobody's checking how the agent got the proof through.
+Deleted `ensures`, sneaky axioms, `proved = False`. Green build, zero proof. [Rattle](https://github.com/anthropics/rattle)'s own skill says don't. Nothing stops it. This does.
 
-An agent that's stuck has easy outs: delete a promise, add a precondition, slap `proved = False` on the hard bit, sneak in an axiom. The build goes green, and the "verified" code proves nothing. Rattle's own agent skill says *never do this*. **Nothing enforces it. This does.**
-
-⭐ **Star this now.** You'll want it the first time your agent "finishes" a proof suspiciously fast.
+⭐ **Star it before you need it.**
 
 ## Paste this into your agent
 
