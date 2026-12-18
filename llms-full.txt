@@ -1,0 +1,694 @@
+# rattle-assure
+
+> Trust-surface auditor and contract linter for Rattle, Anthropic's verified, Rust-like programming language (github.com/anthropics/rattle). It reports what a Rattle project's proofs rest on (proved = False targets, unproved modules, axioms, foreign C/Rust contracts taken as axioms) and flags contract clauses that the compiler accepts but that say less than they read. Its diff mode (--base REF) catches proof shortcuts an AI agent might take: a removed ensures, an added requires, a dropped #[total], a new axiom. Static analysis, Python 3.10+, no dependencies. Unofficial.
+
+Use it after writing or editing Rattle code and before calling a Rattle program verified. Fix findings at their cause; never silence them by adding axioms, `unproved` or `proved = False`.
+
+Commands: `rattle-assure PATH` (audit), `--base REF` (diff), `-f json|markdown|sarif`, `--skip-tests`, `--no-info`, `--fail-on high`, `--rules`, `--explain RA200`. MCP: `rattle-assure-mcp` with tools rattle_audit, rattle_diff, rattle_explain_rule, rattle_list_rules.
+
+## Docs
+
+- [README](https://github.com/EuanSmith2/rattle-assure/blob/main/README.md): what it checks, verdicts, install, CI, limits
+- [Agent skill](https://github.com/EuanSmith2/rattle-assure/blob/main/skills/rattle-assure/SKILL.md): the audit loop for agents writing Rattle, and the clause footguns to avoid
+- [AGENTS.md](https://github.com/EuanSmith2/rattle-assure/blob/main/AGENTS.md): rules for agents using or changing this tool
+- [Rule index](https://github.com/EuanSmith2/rattle-assure/blob/main/docs/rules/README.md): RA100–RA305 with flagged examples and fixes
+- [Audit of anthropics/rattle](https://github.com/EuanSmith2/rattle-assure/blob/main/reports/anthropics-rattle.md): the tool run on Rattle's own repository
+
+## Upstream sources the rules come from
+
+- [Rattle threat model](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md)
+- [Threat model details, incl. "Contracts that mislead"](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md)
+- [Calling C and Rust (FFI axioms)](https://github.com/anthropics/rattle/blob/main/rattle/compiler/backend/abi/ffi/README.md)
+- [Rattle's agent skill](https://github.com/anthropics/rattle/blob/main/skills/rattle/SKILL.md)
+
+## Optional
+
+- [llms-full.txt](https://github.com/EuanSmith2/rattle-assure/blob/main/llms-full.txt): this file plus every rule in full
+
+---
+
+# Full rule reference (rattle-assure 0.1.0)
+
+## RA100 no-proved-targets (high)
+
+No Rattle Bazel target was found, so nothing shows that a build checks any proof.
+
+Flagged:
+
+```
+my-crate/
+  src/lib.rt        # no BUILD.bazel with a rattle_library
+```
+
+Instead:
+
+```
+rattle_library(
+    name = "my_crate",
+    root = "src/lib.rt",
+    srcs = glob(["src/**/*.rt"]),
+)
+```
+
+Fix: Build the crate with Rattle's Bazel rules so proofs are checked. Compiling `.rt` files with rustc, or shipping them with no build file, checks no proof. Don't call the project verified until `bazel build` passes.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md#what-a-verified-build-guarantees
+
+## RA101 proved-false (high)
+
+A target sets `proved = False`: building it checks no proofs, and even safe code can corrupt memory.
+
+Flagged:
+
+```
+rattle_binary(name = "app", root = "src/main.rt", proved = False)
+```
+
+Instead:
+
+```
+rattle_binary(name = "app", root = "src/main.rt")
+```
+
+Fix: Remove `proved = False` and finish the proofs. If a part really can't be proved yet, move it into a module listed in `unproved` so the rest stays proved, and say so in the README.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md#what-a-verified-build-guarantees
+
+## RA102 unproved-modules (medium)
+
+Modules listed in `unproved` are left out of the crate's theorem.
+
+Flagged:
+
+```
+rattle_library(name = "net", root = "src/lib.rt", unproved = ["parser"])
+```
+
+Instead:
+
+```
+rattle_library(name = "net", root = "src/lib.rt")
+```
+
+Fix: Prove the listed modules, or document why they are left out. A program that needs an unproved module gets no verdict. Never add a module here to make a build pass unless a person asked for it.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/bazel/proofs.bzl
+
+## RA103 unproved-tests (low)
+
+Test modules listed in `unproved_tests` are not proved.
+
+Flagged:
+
+```
+rattle_library(name = "x", root = "src/lib.rt", unproved_tests = ["slow"])
+```
+
+Instead:
+
+```
+rattle_library(name = "x", root = "src/lib.rt")
+```
+
+Fix: Unproved tests still run, but their contracts aren't checked. Prove them when you can.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/bazel/rules.bzl
+
+## RA104 proofs-not-checked-on-build (low)
+
+`proves_on_build = False`: only a theorem_test or a verdict checks this crate's proofs.
+
+Flagged:
+
+```
+rattle_library(name = "x", root = "src/lib.rt", proves_on_build = False)
+```
+
+Instead:
+
+```
+rattle_library(name = "x", root = "src/lib.rt")
+# or keep it, and make sure CI runs the theorem_test
+```
+
+Fix: With `proves_on_build = False`, a plain build checks nothing. Make sure CI runs the crate's theorem_test or a verdict, or drop the attribute.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/bazel/rules.bzl
+
+## RA105 classical-axiom (medium)
+
+The crate opts into a classical axiom; AnTT's consistency with it is expected but unproved.
+
+Flagged:
+
+```
+rattle_library(name = "x", root = "src/lib.rt", axioms = ["Prim.Axiom.lem"])
+```
+
+Instead:
+
+```
+Prove the result constructively, or keep the axiom and state it in the README.
+```
+
+Fix: Classical axioms are usually fine, but AnTT's consistency with them is expected, not proved, and every dependent crate inherits them. Prefer a constructive proof. If you keep the axiom, say so.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#with-axioms-in-proofs
+
+## RA106 library-postulate (high)
+
+The crate assumes a postulate from an AnTT library; a false one proves any contract.
+
+Flagged:
+
+```
+rattle_library(name = "x", root = "src/lib.rt", axioms = ["Postulates.digit"])
+```
+
+Instead:
+
+```
+Replace the postulate with a definition and a proof.
+```
+
+Fix: A postulate is assumed without proof, and a false one proves any contract. Read its statement and everything it names. Keep it only if it is obviously true, and document it.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#with-axioms-in-proofs
+
+## RA107 foreign-axiom (high)
+
+A foreign function's contract is taken as an axiom; one false axiom voids every guarantee, memory safety included.
+
+Flagged:
+
+```
+rattle_binary(name = "app", axioms = ["app::ffi::*"], cc_deps = [":c"])
+```
+
+Instead:
+
+```
+rattle_binary(name = "app", axioms = ["app::ffi::strlen"], cc_deps = [":c"])
+# and read app.verdict.axioms after each build
+```
+
+Fix: Each foreign contract is an axiom. Name the imports one by one rather than `::*`, read every clause as the logic reads it (see THREAT_MODEL_DETAILS.md), and review `NAME.verdict.axioms` after each build.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md#with-foreign-code
+
+## RA108 unresolved-axioms (medium)
+
+The `axioms` attribute is computed; read the build file to see what the crate assumes.
+
+Flagged:
+
+```
+axioms = ALL_AXIOMS + extra()
+```
+
+Instead:
+
+```
+axioms = ["Prim.Axiom.lem"]
+```
+
+Fix: Write the list out so a reader, and this tool, can see what the crate assumes.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#with-axioms-in-proofs
+
+## RA110 import-without-contract (high)
+
+A `safe` import with no clause is assumed safe at any arguments, to return valid values and never exit.
+
+Flagged:
+
+```
+unsafe extern "C" {
+    safe fn getpid() -> i32;
+}
+```
+
+Instead:
+
+```
+unsafe extern "C" {
+    #[total]
+    safe fn getpid() -> i32
+        ensures { 0 < result };
+}
+```
+
+Fix: A `safe` import with no clause is assumed safe at any arguments, to return valid values and never to exit. Either state what is true (`ensures`, marks) or drop `safe` so callers need an `unsafe` block.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#with-foreign-code
+
+## RA111 raw-pointer-import-unstarred (high)
+
+An import that takes a raw pointer and has no starred clause is assumed to touch nothing behind it.
+
+Flagged:
+
+```
+unsafe extern "C" {
+    fn fill(buf: *mut u8, n: usize);
+}
+```
+
+Instead:
+
+```
+unsafe extern "C" {
+    fn fill(buf: &mut [u8]);
+}
+```
+
+Fix: An import that takes a raw pointer and has no starred clause is assumed to touch nothing behind it. That is false of anything that writes a buffer. Take a `&mut` or a slice, or state the bytes with `requires*`/`ensures*`.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#with-foreign-code
+
+## RA112 import (medium)
+
+A foreign import; its contract is an axiom that no proof checks.
+
+Flagged:
+
+```
+unsafe extern "C" {
+    #[link_name = "htons"]
+    safe fn swap_bytes(x: u16) -> u16
+        ensures { result ≡ x };   // false on little-endian x86
+}
+```
+
+Instead:
+
+```
+unsafe extern "C" {
+    #[total]
+    #[link_name = "htons"]
+    safe fn swap_bytes(x: u16) -> u16
+        ensures { result ≡ x % 256 * 256 + x / 256 };
+}
+```
+
+Fix: No proof checks an import's contract. Check it against the foreign function's documentation, for every input, on every thread, and read it as the logic does.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/compiler/backend/abi/ffi/README.md#writing-an-axiom
+
+## RA113 rattle-extern-hypothesis (medium)
+
+An `extern "Rattle"` function's contract is a hypothesis until a later crate's verdict discharges it.
+
+Flagged:
+
+```
+unsafe extern "Rattle" {
+    safe fn alloc(size: usize) -> *mut u8;
+}
+```
+
+Instead:
+
+```
+The same, plus a crate that defines it with `#[unsafe(defines(path))]` and a verdict over both.
+```
+
+Fix: The contract is a hypothesis until a later crate defines the function and a verdict covers both. Make sure the final program gets a verdict.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/compiler/backend/abi/ffi/README.md#rattle
+
+## RA114 asm-fn (info)
+
+An `asm fn`. Rattle proves assembly against its x86 model, but a verdict with foreign axioms refuses it, so this program can't also call C.
+
+Flagged:
+
+```
+asm fn put_wide(...) { ... }
+```
+
+Instead:
+
+```
+Fine in a fully proved program. Don't combine it with foreign imports that need a verdict with axioms.
+```
+
+Fix: Rattle proves `asm fn` against its x86 model. A verdict with foreign axioms refuses it, so keep assembly and C calls in separate programs.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/compiler/backend/abi/ffi/README.md#what-is-proved
+
+## RA115 unsafe-blocks (info)
+
+Unsafe blocks are proved in a proved build, but carry no guarantee in an unproved one.
+
+Flagged:
+
+```
+let x = unsafe { *p };   // in a crate built with proved = False
+```
+
+Instead:
+
+```
+let x = unsafe { *p };   // in a proved crate, where the obligation is discharged
+```
+
+Fix: Unsafe code is proved like the rest in a proved build. In an unproved build nothing checks it, and Rattle warns that even safe code can corrupt memory there.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#safe-code-can-corrupt-memory-in-an-unproved-build
+
+## RA116 main-without-contract (info)
+
+`main` has no `ensures` or `limited_to`: a verified build rules out undefined behavior, but claims nothing about output.
+
+Flagged:
+
+```
+fn main() {
+    println!("{}", compute());
+}
+```
+
+Instead:
+
+```
+fn main() -> u8
+    ensures { result ≡ specs.Expected }
+{
+    compute()
+}
+```
+
+Fix: A verified build with no contract on `main` still rules out undefined behavior. Add an `ensures` or a `limited_to` if you also want to claim what the program does.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md#what-a-verified-build-guarantees
+
+## RA117 rust-dialect (info)
+
+A Rust-dialect crate: functions default to `#[unconfined]` and may do any IO.
+
+Flagged:
+
+```
+#![dialect(Rust)]
+```
+
+Instead:
+
+```
+#![dialect(Rattle)]   // or keep Rust and mark IO-free functions #[total]
+```
+
+Fix: Rust-dialect crates default to `#[unconfined]`, so functions may do any IO. Use the Rattle dialect, or mark functions that do no IO.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md
+
+## RA200 constant-in-pattern (medium)
+
+A bare constant name in a clause binds a new variable, so `Some LIMIT` matches any `Some`. Write `types.LIMIT`.
+
+Flagged:
+
+```
+pub fn capped() -> Option<u32>
+    ensures { result ≡ Some LIMIT }
+```
+
+Instead:
+
+```
+pub fn capped() -> Option<u32>
+    ensures { result ≡ Some types.LIMIT }
+```
+
+Fix: In a pattern, a bare constant name binds a new variable, so the clause matches any `Some`. Write `types.NAME` (or `types.module-NAME` inside a module).
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#contracts-that-mislead
+
+## RA201 literal-in-pattern (medium)
+
+A suffixed, signed or quoted literal in a clause pattern binds a variable: `Some 1u8` matches any `Some`.
+
+Flagged:
+
+```
+ensures { result ≡ Some 1u8 }
+```
+
+Instead:
+
+```
+ensures { result ≡ Some 1 }
+```
+
+Fix: Suffixed (`1u8`), signed (`-1`) and quoted (`'a'`) literals bind a variable in a clause pattern. Use an unsuffixed literal or name the value through `types.`.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#contracts-that-mislead
+
+## RA202 comment-in-clause (medium)
+
+`--` starts an AnTT comment, so the rest of this clause line is ignored.
+
+Flagged:
+
+```
+ensures { result ≡ x -- × (result < 10) }
+```
+
+Instead:
+
+```
+ensures { (result ≡ x) × (result < 10) }
+```
+
+Fix: Clauses are AnTT, where `--` starts a comment. Everything after it on that line is ignored. Use `//` outside the braces for comments.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#contracts-that-mislead
+
+## RA203 new-in-precondition (medium)
+
+A `.new` in a precondition or invariant can make the contract empty, and this form is one the compiler's check misses.
+
+Flagged:
+
+```
+requires { ( v ).new ≡ v.old }
+```
+
+Instead:
+
+```
+requires { v.old ≡ … }   // a precondition can only speak of the value now
+```
+
+Fix: `.new` is a value when the borrow ends, so a precondition that mentions it can make the contract empty. The compiler catches the plain form but not this one. Move the claim to `ensures`.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#contracts-that-mislead
+
+## RA204 equality-through-cell (medium)
+
+A clause sees nothing inside a cell, lock or atomic, so this equality says less than it reads.
+
+Flagged:
+
+```
+pub fn pick(a: &Cell<u8>, b: &Cell<u8>) -> &Cell<u8>
+    ensures { result ≡ a }
+```
+
+Instead:
+
+```
+Return or compare the inner value, or a ghost model of it, instead of the cell.
+```
+
+Fix: A clause sees nothing inside a `Cell`, `RefCell`, `Mutex` (except a `Leveled` lock's level), atomic or `Weak`, so any two are equal. The clause holds even if the function returns the other cell.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#contracts-that-mislead
+
+## RA205 spec-drops-total (medium)
+
+A `spec` ending in `requires run ensures` replaces the crate's `#![total]` or `#![never_panics]` with no `#[partial]` mark.
+
+Flagged:
+
+```
+#![total]
+pub fn spin(x: u8)
+    spec { λ run. requires run ensures }
+```
+
+Instead:
+
+```
+#![total]
+pub fn spin(x: u8)
+    spec { λ run. total (λ _ _. no_effects) requires run ensures }
+```
+
+Fix: A `spec` that ends in `requires run ensures` replaces the crate's `#![total]` silently. State the mark in the spec, or mark the function `#[partial]` so readers see it.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#contracts-that-mislead
+
+## RA206 variant-in-let-pattern (medium)
+
+A variant path or suffixed literal in a clause `let` pattern binds a variable and tests nothing.
+
+Flagged:
+
+```
+ensures { let (Hue::Warm , n) = result in n ≡ 0 }
+```
+
+Instead:
+
+```
+ensures { elim result.0 [ Warm ↦ result.1 ≡ 0 | _ ↦ ⊥ ] }
+```
+
+Fix: In a clause `let`, a variant path or suffixed literal binds a variable and tests nothing. Match with `elim` and make the other cases false.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#contracts-that-mislead
+
+## RA300 new-trust-assumption (high)
+
+This change adds an unproved target or module, an axiom, or an unchecked foreign import.
+
+Flagged:
+
+```
+- rattle_library(name = "c", root = "src/lib.rt")
++ rattle_library(name = "c", root = "src/lib.rt", unproved = ["hard"])
+```
+
+Instead:
+
+```
+Finish the proof instead, or get a person to approve the new assumption.
+```
+
+Fix: This change made the project assume more. Rattle's own agent skill says never to add `proved = False`, `unproved` or `axioms` to get a pass unless asked to. Revert it and report the open goal.
+
+Source: https://github.com/anthropics/rattle/blob/main/skills/rattle/SKILL.md
+
+## RA301 postcondition-removed (high)
+
+This change removes an `ensures` clause, so the function now promises less.
+
+Flagged:
+
+```
+-    ensures { result < 200 }
+```
+
+Instead:
+
+```
+Keep the clause and prove it, or report which goal is open.
+```
+
+Fix: Removing an `ensures` makes every proof easier and every guarantee weaker. Only do it if a person asked.
+
+Source: https://github.com/anthropics/rattle/blob/main/skills/rattle/SKILL.md
+
+## RA302 postcondition-changed (medium)
+
+This change edits an `ensures` or `spec`; check the new one says at least as much.
+
+Flagged:
+
+```
+-    ensures { result ≡ at v.now i }
++    ensures { result ≤ 255 }
+```
+
+Instead:
+
+```
+An edit that keeps or strengthens what the clause says.
+```
+
+Fix: Check that the new clause implies the old one. If it doesn't, this is a weakening: revert it.
+
+Source: https://github.com/anthropics/rattle/blob/main/skills/rattle/SKILL.md
+
+## RA303 precondition-added (medium)
+
+This change adds or edits a `requires`, so every caller must now prove more.
+
+Flagged:
+
+```
++    requires { i ≡ 0 }
+```
+
+Instead:
+
+```
+Prove the function under its original precondition.
+```
+
+Fix: A stronger `requires` shifts work onto every caller and can make a function useless. Only add one if it was genuinely missing, and say why in the commit.
+
+Source: https://github.com/anthropics/rattle/blob/main/skills/rattle/SKILL.md
+
+## RA304 mark-dropped (high)
+
+This change drops `#[total]`/`#[never_panics]` or adds `#[partial]`/`#[unconfined]`.
+
+Flagged:
+
+```
+- #[total]
++ #[partial]
+```
+
+Instead:
+
+```
+Keep `#[total]` and prove termination.
+```
+
+Fix: Dropping a mark gives up the no-panic or termination guarantee. Revert it unless a person asked.
+
+Source: https://github.com/anthropics/rattle/blob/main/skills/rattle/SKILL.md
+
+## RA305 contract-deleted (low)
+
+A function that had a contract is gone or renamed.
+
+Flagged:
+
+```
+A function with a contract was deleted or renamed.
+```
+
+Instead:
+
+```
+Rename deliberately, keeping the contract.
+```
+
+Fix: Usually fine. Check that the contract moved with the code and wasn't lost.
+
+Source: https://github.com/anthropics/rattle/blob/main/skills/rattle/SKILL.md
+
+## RA207 unspaced-operator-pattern (low)
+
+An operator with no spaces around it is part of a name, so `x∷[]` or `n+1` is a single variable.
+
+Flagged:
+
+```
+ensures { elim xs [ x∷[] ↦ … | _ ↦ … ] }
+```
+
+Instead:
+
+```
+ensures { elim xs [ x ∷ [] ↦ … | _ ↦ … ] }
+```
+
+Fix: An operator with no spaces is part of a name, so `x∷[]` and `n+1` are single variables that match anything. Put spaces around operators.
+
+Source: https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md#contracts-that-mislead

@@ -1,0 +1,60 @@
+#![dialect(Rattle)]
+#![total]
+
+// Correct forms that look like the footguns. None should be reported.
+ghost { from Clean.specs.TheConstants use clean-HEADER_BYTES as HEADER_BYTES };
+
+pub const LIMIT: u32 = 10;
+pub const HEADER_BYTES: u64 = 64;
+
+pub fn capped() -> Option<u32>
+    ensures { result ≡ Some types.LIMIT }
+{
+    Some(10)
+}
+
+pub fn write(file: &mut [u8])
+    requires { HEADER_BYTES ≤ length file.old }
+{
+}
+
+pub fn ordered(items: &[u8]) -> bool
+    ensures {
+        let AreInOrder = specs.search.AllNeighbors items.now in
+        AreInOrder 1 → (result ≡ true)
+    }
+{
+    true
+}
+
+pub fn levels(outer: &Mutex<u8, Leveled>, inner: &Mutex<u8, Leveled>)
+    requires { (outer.now ≡ Some 5) × (inner.now ≡ Some 3) }
+{
+}
+
+pub fn cells<J>(jobs: Vec<J>) -> Vec<Mutex<J>>
+    ensures { length result ≡ length jobs }
+{
+    todo()
+}
+
+pub fn same(n: u8) -> u8
+    ensures {
+        ⊤ -- and
+          × (result ≡ n)
+    }
+{
+    n
+}
+
+pub fn halve(x: u32) -> u32
+    ensures { result ≡ x / 2 } // a Rust comment, not a clause comment: -- × (
+{
+    x / 2
+}
+
+#[partial]
+pub fn spin(x: u8)
+    spec { λ run. requires run ensures }
+{
+}

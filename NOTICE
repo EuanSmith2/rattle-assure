@@ -1,0 +1,14 @@
+rattle-assure
+Copyright 2026 Euan Smith
+
+Licensed under the Apache License, Version 2.0.
+
+This product includes test fixtures copied from Rattle (https://github.com/anthropics/rattle),
+under tests/fixtures/upstream/. Copyright 2026 Anthropic PBC. Licensed under the Apache License 2.0.
+Rattle's license is reproduced at tests/fixtures/upstream/LICENSE-rattle.
+
+Rule descriptions quote and paraphrase Rattle's documentation (THREAT_MODEL.md,
+THREAT_MODEL_DETAILS.md, the FFI guide and skills/rattle/SKILL.md), Copyright 2026 Anthropic PBC,
+Apache License 2.0.
+
+rattle-assure is not affiliated with or endorsed by Anthropic.

@@ -1,0 +1,89 @@
+#![dialect(Rattle)]
+#![total]
+
+use std::cell::Cell;
+
+pub const LIMIT: u32 = 10;
+
+pub enum Hue {
+    Warm,
+    Cool(u8),
+}
+
+/// RA200: `Some LIMIT` binds a fresh variable, so this matches any Some.
+pub fn capped(x: u32) -> Option<u32>
+    ensures { result ≡ Some LIMIT }
+{
+    Some(10)
+}
+
+/// RA201: suffixed and signed literals in a pattern.
+pub fn one() -> Option<u8>
+    ensures { result ≡ Some 1u8 }
+{
+    Some(1)
+}
+
+pub fn minus() -> Option<i32>
+    ensures { result ≡ Some -1 }
+{
+    Some(-1)
+}
+
+/// RA202: the bound after `--` is a comment.
+pub fn small(x: u32) -> u32
+    ensures { result ≡ x -- × (result < 10) }
+{
+    x
+}
+
+/// RA203: a form of `.new` in a precondition the compiler misses.
+pub fn grow(v: &mut Vec<u8>)
+    requires { ( v ).new ≡ v.old }
+{
+}
+
+/// RA204: a clause can't see inside a Cell.
+pub fn pick<'a>(a: &'a Cell<u8>, b: &'a Cell<u8>) -> &'a Cell<u8>
+    ensures { result ≡ a }
+{
+    b
+}
+
+/// RA205: drops the crate's #![total].
+pub fn spin(x: u8)
+    spec { λ run. requires run ensures }
+{
+}
+
+/// RA206: the let tests nothing.
+pub fn warm() -> (Hue, u8)
+    ensures { let (Hue::Warm , n) = result in n ≡ 0 }
+{
+    (Hue::Cool(1), 1)
+}
+
+/// RA207: `x∷[]` is one name.
+pub fn single(xs: List) -> bool
+    ensures { elim xs [ x∷[] ↦ result ≡ true | _ ↦ ⊤ ] }
+{
+    true
+}
+
+unsafe extern "C" {
+    // RA110
+    safe fn getpid() -> i32;
+    // RA111
+    fn fill(buf: *mut u8, n: usize);
+    // RA112
+    safe fn abs(x: i32) -> i32
+        ensures { result ≥ 0 };
+}
+
+unsafe extern "Rattle" {
+    // RA113
+    safe fn later(x: u8) -> u8;
+}
+
+// RA114
+asm fn pause() {}

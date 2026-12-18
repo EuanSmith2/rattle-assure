@@ -1,0 +1,26 @@
+# Deliberately unsafe settings. Each one should produce a finding.
+AXIOMS = ["Postulates.digit"]
+
+rattle_library(
+    name = "footguns",
+    root = "src/lib.rt",
+    srcs = glob(["src/**/*.rt"]),
+    axioms = ["Prim.Axiom.lem", "Prim.Axiom.ac"],
+    unproved = ["io-error", "net"],
+    unproved_tests = ["slow"],
+    proves_on_build = False,
+)
+
+rattle_library(
+    name = "postulated",
+    root = "src/lib.rt",
+    axioms = AXIOMS,
+)
+
+rattle_binary(
+    name = "app",
+    root = "src/main.rt",
+    proved = False,
+    axioms = ["app::ffi::*", "zlib"],
+    cc_deps = [],
+)

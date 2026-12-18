@@ -1,0 +1,7 @@
+#![dialect(Rust)]
+
+// RA116: no ensures or limited_to. RA115: unsafe block. RA117: Rust dialect.
+fn main() {
+    let x = unsafe { core::ptr::read(&1u8) };
+    println!("{x}");
+}

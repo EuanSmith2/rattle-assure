@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "rattle-assure: a trust-surface auditor for the Rattle verified programming language"
+message: If you use rattle-assure in research, please cite it.
+type: software
+authors:
+  - given-names: Euan
+    family-names: Smith
+license: Apache-2.0
+repository-code: https://github.com/EuanSmith2/rattle-assure
+keywords: [Rattle, AnTT, formal verification, trusted computing base, static analysis, AI agents]

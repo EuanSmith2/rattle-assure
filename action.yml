@@ -1,0 +1,49 @@
+name: rattle-assure
+description: Audit what a Rattle project proves, and fail a PR that adds axioms, unproved code or weakens contracts.
+author: Euan Smith
+branding:
+  icon: shield
+  color: gray-dark
+inputs:
+  path:
+    description: Folder to audit.
+    default: "."
+  base:
+    description: Git ref to diff against (e.g. origin/main). Empty runs a full audit instead.
+    default: ""
+  fail-on:
+    description: high, medium, low, info or never.
+    default: high
+  skip-tests:
+    description: Drop findings under test folders.
+    default: "true"
+  upload-sarif:
+    description: Upload results to GitHub code scanning (needs security-events write).
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Run rattle-assure
+      shell: bash
+      env:
+        RA_PATH: ${{ inputs.path }}
+        RA_BASE: ${{ inputs.base }}
+        RA_FAIL: ${{ inputs.fail-on }}
+        RA_SKIP: ${{ inputs.skip-tests }}
+      run: |
+        args=("$RA_PATH" --no-info)
+        [ -n "$RA_BASE" ] && args+=(--base "$RA_BASE")
+        [ "$RA_SKIP" = "true" ] && args+=(--skip-tests)
+        export PYTHONPATH="${{ github.action_path }}"
+        python3 -m rattle_assure "${args[@]}" -f sarif -o rattle-assure.sarif
+        python3 -m rattle_assure "${args[@]}" -f markdown >> "$GITHUB_STEP_SUMMARY"
+        python3 -m rattle_assure "${args[@]}" --fail-on "$RA_FAIL"
+    - name: Upload SARIF
+      if: always() && inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: rattle-assure.sarif
+        category: rattle-assure

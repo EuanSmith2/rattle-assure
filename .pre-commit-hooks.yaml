@@ -1,0 +1,8 @@
+- id: rattle-assure
+  name: rattle-assure (Rattle trust surface)
+  description: Fail if a Rattle project gains high-severity assumptions or footguns.
+  entry: rattle-assure
+  args: [".", "--skip-tests", "--no-info", "--fail-on", "high", "--limit", "50"]
+  language: python
+  pass_filenames: false
+  files: '(\.rt|BUILD\.bazel|BUILD)$'

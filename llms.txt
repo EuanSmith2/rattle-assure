@@ -1,0 +1,26 @@
+# rattle-assure
+
+> Trust-surface auditor and contract linter for Rattle, Anthropic's verified, Rust-like programming language (github.com/anthropics/rattle). It reports what a Rattle project's proofs rest on (proved = False targets, unproved modules, axioms, foreign C/Rust contracts taken as axioms) and flags contract clauses that the compiler accepts but that say less than they read. Its diff mode (--base REF) catches proof shortcuts an AI agent might take: a removed ensures, an added requires, a dropped #[total], a new axiom. Static analysis, Python 3.10+, no dependencies. Unofficial.
+
+Use it after writing or editing Rattle code and before calling a Rattle program verified. Fix findings at their cause; never silence them by adding axioms, `unproved` or `proved = False`.
+
+Commands: `rattle-assure PATH` (audit), `--base REF` (diff), `-f json|markdown|sarif`, `--skip-tests`, `--no-info`, `--fail-on high`, `--rules`, `--explain RA200`. MCP: `rattle-assure-mcp` with tools rattle_audit, rattle_diff, rattle_explain_rule, rattle_list_rules.
+
+## Docs
+
+- [README](https://github.com/EuanSmith2/rattle-assure/blob/main/README.md): what it checks, verdicts, install, CI, limits
+- [Agent skill](https://github.com/EuanSmith2/rattle-assure/blob/main/skills/rattle-assure/SKILL.md): the audit loop for agents writing Rattle, and the clause footguns to avoid
+- [AGENTS.md](https://github.com/EuanSmith2/rattle-assure/blob/main/AGENTS.md): rules for agents using or changing this tool
+- [Rule index](https://github.com/EuanSmith2/rattle-assure/blob/main/docs/rules/README.md): RA100–RA305 with flagged examples and fixes
+- [Audit of anthropics/rattle](https://github.com/EuanSmith2/rattle-assure/blob/main/reports/anthropics-rattle.md): the tool run on Rattle's own repository
+
+## Upstream sources the rules come from
+
+- [Rattle threat model](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md)
+- [Threat model details, incl. "Contracts that mislead"](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md)
+- [Calling C and Rust (FFI axioms)](https://github.com/anthropics/rattle/blob/main/rattle/compiler/backend/abi/ffi/README.md)
+- [Rattle's agent skill](https://github.com/anthropics/rattle/blob/main/skills/rattle/SKILL.md)
+
+## Optional
+
+- [llms-full.txt](https://github.com/EuanSmith2/rattle-assure/blob/main/llms-full.txt): this file plus every rule in full
