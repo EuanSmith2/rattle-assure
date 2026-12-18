@@ -1,58 +1,36 @@
+<div align="center">
+
 # rattle-assure
 
+[![Stars](https://img.shields.io/github/stars/EuanSmith2/rattle-assure?style=for-the-badge&color=f08a3e&logo=github)](https://github.com/EuanSmith2/rattle-assure/stargazers)
+[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-d97757?style=for-the-badge&logo=anthropic&logoColor=white)](#-install-in-claude-code)
+[![Rattle](https://img.shields.io/badge/for-Rattle-1d1a16?style=for-the-badge)](https://github.com/anthropics/rattle)
+
 # ⬇️ Install in Claude Code
+
+</div>
 
 ```text
 /plugin install rattle-assure --marketplace EuanSmith2/rattle-assure
 ```
 
-**Then tell Claude: `set me up with Rattle`.**
+<div align="center">
 
-<details>
-<summary>Older Claude Code, or a different agent?</summary>
+### Then tell Claude: `set me up with Rattle` 🚀
 
-Claude Code before 2.1.275:
+## Want to get ahead of the AI curve, convert your Rust projects to Rattle, or just mess around with the language Anthropic built for AI-written code?
 
-```text
-/plugin marketplace add EuanSmith2/rattle-assure
-/plugin install rattle-assure@rattle-assure
-```
+## ⭐ Star this repo so you can find it again.
 
-Cursor, Codex or any agent with a terminal, paste this:
-
-```text
-Set me up to write Rattle, Anthropic's verified language (github.com/anthropics/rattle), with proof-cheating checks.
-Follow https://github.com/EuanSmith2/rattle-assure/blob/main/skills/rattle-setup/SKILL.md step by step,
-and install the checker with: pipx install git+https://github.com/EuanSmith2/rattle-assure
-```
-
-</details>
+</div>
 
 ---
 
-Unofficial companion to [Rattle](https://github.com/anthropics/rattle). Not affiliated with or endorsed by Anthropic.
-
-> [!WARNING]
-> rattle-assure is static analysis. It reads build files and source, and it doesn't run AnTT. A clean report is a list of what to read, not a proof.
-
-rattle-assure is a trust auditor for Rattle, the verified language Anthropic built for AI-written code. It has the following goals:
-
-- **Catch agent shortcuts**: An agent stuck on a proof can make the build pass by asking for less: deleting an `ensures`, adding a `requires`, dropping `#[total]`, or adding `proved = False`, `unproved` or an axiom. Diff mode flags every one of those moves against a git ref.
-- **Show the trust surface**: A green build tells you AnTT accepted the proofs. rattle-assure lists what those proofs rest on: unproved targets and modules, classical axioms and postulates, and every foreign C or Rust contract taken as an axiom.
-- **Flag misleading contracts**: The compiler accepts clauses that say less than they read, such as `Some LIMIT` binding a fresh variable or `--` commenting out a bound. rattle-assure checks the forms listed in Rattle's own threat model.
-- **Run anywhere**: Python 3.10+, no dependencies. It audits Rattle code on macOS, Windows and Linux without building Rattle.
-
-We built rattle-assure because Rattle's [agent skill](https://github.com/anthropics/rattle/blob/main/skills/rattle/SKILL.md) tells models "Never get a pass by weakening a contract, strengthening a `requires`, or adding `proved = False`, `unproved` or `axioms`, unless you were asked to," and nothing in the toolchain checks that they listened.
-
-This repository contains:
-
-| Folder | Contents |
-|---|---|
-| [`rattle_assure/`](rattle_assure) | The auditor, diff mode, and a stdio MCP server |
-| [`skills/`](skills) | Two Agent Skills: `rattle-setup` (installs Rattle) and `rattle-assure` (the audit loop) |
-| [`.claude-plugin/`](.claude-plugin), [`.mcp.json`](.mcp.json) | The Claude Code plugin and marketplace |
-| [`docs/rules/`](docs/rules/README.md) | Every rule, with a flagged example, the fix, and the upstream paragraph behind it |
-| [`reports/`](reports/anthropics-rattle.md) | rattle-assure run on Anthropic's own Rattle repository |
+- 🧠 **Rattle set up in one sentence.** Claude checks your machine, builds it, and loads Anthropic's own skills.
+- 🕵️ **Catches your agent faking proofs.** Deleted `ensures`, sneaky axioms, `proved = False`: flagged.
+- 🔍 **Shows what "verified" really means.** Every axiom and unproved module behind a green build.
+- ⚡ **Runs anywhere.** Mac, Windows, Linux. Zero dependencies.
+- 🧾 **Receipts.** We ran it on Anthropic's own Rattle repo. [See what it found ↓](#demos)
 
 ## Overview
 
@@ -160,12 +138,12 @@ Full list: [docs/rules](docs/rules/README.md). Every rule links to the paragraph
 
 The rules come straight from the Rattle team's own writing: the [threat model](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md) and its [details](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL_DETAILS.md), the [FFI guide](https://github.com/anthropics/rattle/blob/main/rattle/compiler/backend/abi/ffi/README.md), and the [agent skill](https://github.com/anthropics/rattle/blob/main/skills/rattle/SKILL.md). Few projects document their trusted base this precisely, and that made this tool possible.
 
-## ⭐
+## ⭐ Star it
 
-If this caught your agent cutting a corner, star the repo. It's how other people writing Rattle find it.
+Caught your agent cutting a corner? **[Star the repo](https://github.com/EuanSmith2/rattle-assure)** so the next person writing Rattle finds it.
 
 ## License
 
-Copyright 2026 Euan Smith. Apache License 2.0. Test fixtures under `tests/fixtures/upstream` are copied from [anthropics/rattle](https://github.com/anthropics/rattle) (Apache-2.0, © 2026 Anthropic PBC); see [NOTICE](NOTICE).
+Copyright 2026 Euan Smith. Apache License 2.0. Not affiliated with Anthropic. Test fixtures under `tests/fixtures/upstream` are copied from [anthropics/rattle](https://github.com/anthropics/rattle) (Apache-2.0, © 2026 Anthropic PBC); see [NOTICE](NOTICE).
 
 <!-- Keywords: Rattle language, Anthropic Rattle, Rattle programming language, Rattle Claude Code plugin, Rattle skill, AnTT, formal verification, proof audit, AI agent proof cheating, verified Rust, MCP server, SARIF -->
