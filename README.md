@@ -2,35 +2,38 @@
 
 # rattle-assure
 
-[![Stars](https://img.shields.io/github/stars/EuanSmith2/rattle-assure?style=for-the-badge&color=f08a3e&logo=github)](https://github.com/EuanSmith2/rattle-assure/stargazers)
-[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-d97757?style=for-the-badge&logo=anthropic&logoColor=white)](#-install-in-claude-code)
-[![Rattle](https://img.shields.io/badge/for-Rattle-1d1a16?style=for-the-badge)](https://github.com/anthropics/rattle)
+### Rattle in Claude Code. One line.
 
-# ⬇️ Install in Claude Code
+[![Stars](https://img.shields.io/github/stars/EuanSmith2/rattle-assure?style=for-the-badge&color=f08a3e&logo=github&label=stars)](https://github.com/EuanSmith2/rattle-assure/stargazers)
+[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-d97757?style=for-the-badge)](#install)
+[![Rattle](https://img.shields.io/badge/for-Anthropic's_Rattle-1d1a16?style=for-the-badge)](https://github.com/anthropics/rattle)
 
 </div>
+
+## Install
 
 ```text
 /plugin install rattle-assure --marketplace EuanSmith2/rattle-assure
 ```
 
-<div align="center">
-
-### Then tell Claude: `set me up with Rattle` 🚀
+Then tell Claude: **`set me up with Rattle`**
 
 ## Want to get ahead of the AI curve, convert your Rust projects to Rattle, or just mess around with the language Anthropic built for AI-written code?
 
-## ⭐ Star this repo so you can find it again.
+This is the fastest way in.
 
-</div>
+> ### Anthropic released Rattle on 17 December 2026. Almost nobody has set it up yet.
+> **[Star this repo now](https://github.com/EuanSmith2/rattle-assure)** and you're one of the first.
 
----
+## What you get
 
-- 🧠 **Rattle set up in one sentence.** Claude checks your machine, builds it, and loads Anthropic's own skills.
-- 🕵️ **Catches your agent faking proofs.** Deleted `ensures`, sneaky axioms, `proved = False`: flagged.
-- 🔍 **Shows what "verified" really means.** Every axiom and unproved module behind a green build.
-- ⚡ **Runs anywhere.** Mac, Windows, Linux. Zero dependencies.
-- 🧾 **Receipts.** We ran it on Anthropic's own Rattle repo. [See what it found ↓](#demos)
+| | |
+|---|---|
+| **Rattle, set up by Claude** | One sentence. Claude checks your machine, builds Rattle and loads Anthropic's own skills. |
+| **A proof-cheat detector** | Catches your agent deleting an `ensures`, adding an axiom or marking code unproved just to get a green build. |
+| **The truth behind "verified"** | Lists every axiom and unproved module a Rattle project quietly depends on. |
+| **Works everywhere** | Mac, Windows, Linux. No dependencies. |
+| **Receipts** | We ran it on Anthropic's own Rattle repo. [Here's what it found.](#demos) |
 
 ## Overview
 
