@@ -33,6 +33,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--explain", metavar="RULE", help="explain one rule (e.g. RA200) with a flagged example and the fix")
     p.add_argument("--version", action="version", version=f"rattle-assure {__version__}")
     args = p.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # clauses use ≡, ×, → : keep Windows consoles from crashing
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
 
     if args.rules:
         for r in RULES.values():

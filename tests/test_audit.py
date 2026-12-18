@@ -1,4 +1,5 @@
 import json
+import os
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -115,8 +116,8 @@ class Output(unittest.TestCase):
         self.assertIn("# Rattle trust report", to_markdown(r))
 
     def test_fail_on(self):
-        self.assertEqual(main([str(FIX / "footguns"), "--fail-on", "high", "-o", "/dev/null"]), 1)
-        self.assertEqual(main([str(FIX / "clean"), "--fail-on", "medium", "-o", "/dev/null"]), 0)
+        self.assertEqual(main([str(FIX / "footguns"), "--fail-on", "high", "-o", os.devnull]), 1)
+        self.assertEqual(main([str(FIX / "clean"), "--fail-on", "medium", "-o", os.devnull]), 0)
 
 
 class DiffMode(unittest.TestCase):
@@ -137,7 +138,7 @@ class DiffMode(unittest.TestCase):
             git("config", "user.name", "t")
             (repo / "src").mkdir()
             (repo / "BUILD.bazel").write_text('rattle_library(name = "c", root = "src/lib.rt")\n')
-            (repo / "src/lib.rt").write_text(
+            (repo / "src/lib.rt").write_text(encoding="utf-8", data=
                 "#[total]\n"
                 "pub fn get(v: &Vec<u8>, i: usize) -> u8\n"
                 "    requires { i < length v.now }\n"
@@ -151,7 +152,7 @@ class DiffMode(unittest.TestCase):
             (repo / "BUILD.bazel").write_text(
                 'rattle_library(name = "c", root = "src/lib.rt", unproved = ["hard"], axioms = ["Prim.Axiom.lem"])\n'
             )
-            (repo / "src/lib.rt").write_text(
+            (repo / "src/lib.rt").write_text(encoding="utf-8", data=
                 "#[partial]\n"
                 "pub fn get(v: &Vec<u8>, i: usize) -> u8\n"
                 "    requires { i < length v.now }\n"
